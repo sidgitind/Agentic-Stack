@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Agentic Software Development Stack — EvolvPM</title>
+<meta name="description" content="A curated taxonomy of git repositories, tools, frameworks, and cognitive skills across every stage of agentic software engineering.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Markmap & D3 Dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-view@0.16"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.16"></script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:        #141424;
+    --ink-light:  #252538;
+    --parchment:  #f8f6f0;
+    --surface:    #ffffff;
+    --saffron:    #e07b2a;
+    --saffron-bg: #fff3e6;
+    --slate:      #555e6d;
+    --border:     #e3dfd7;
+    --border-subtle: #eeece6;
+    --emerald:    #1f7a55;
+    --blue:       #2a6bb2;
+    --purple:     #6b46c1;
+    --crimson:    #b91c1c;
+    --shadow:     0 4px 20px rgba(20, 20, 36, 0.08);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    background: rgba(248, 246, 240, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 100;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-title {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .brand-title span { color: var(--saffron); }
+  .brand-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--saffron-bg);
+    color: var(--saffron);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(224, 123, 42, 0.25);
+  }
+
+  /* Search & Controls */
+  .search-wrap {
+    position: relative;
+    max-width: 320px;
+    width: 100%;
+    margin: 0 16px;
+  }
+  .search-input {
+    width: 100%;
+    height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 32px 0 12px;
+    font-size: 0.82rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .search-input:focus {
+    border-color: var(--saffron);
+    box-shadow: 0 0 0 3px rgba(224, 123, 42, 0.12);
+  }
+  .search-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    color: var(--slate);
+    pointer-events: none;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--slate);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .btn-pill:hover {
+    color: var(--ink);
+    border-color: var(--ink-light);
+    transform: translateY(-1px);
+  }
+  .btn-pill.primary {
+    background: var(--ink);
+    color: var(--parchment);
+    border-color: var(--ink);
+  }
+  .btn-pill.primary:hover {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* ── Filter Bar ── */
+  #filter-bar {
+    position: fixed;
+    top: 60px; left: 0; right: 0;
+    height: 44px;
+    background: rgba(248, 246, 240, 0.9);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 8px;
+    overflow-x: auto;
+    z-index: 90;
+    scrollbar-width: none;
+  }
+  #filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-pill {
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--slate);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .filter-pill:hover {
+    color: var(--ink);
+    background: rgba(0,0,0,0.03);
+  }
+  .filter-pill.active {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    font-weight: 600;
+  }
+
+  /* ── Mindmap Canvas ── */
+  #canvas-wrap {
+    position: fixed;
+    top: 104px; left: 0; right: 0; bottom: 0;
+    background: var(--parchment);
+  }
+  #mindmap {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Markmap Node Styling */
+  .markmap text {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 13px !important;
+    fill: var(--ink) !important;
+  }
+  .markmap-node-h1 > circle { fill: var(--saffron) !important; }
+  .markmap-node-h1 > text {
+    font-family: 'Crimson Pro', serif !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    fill: var(--ink) !important;
+  }
+  .markmap-node-h2 > circle { fill: var(--ink) !important; }
+  .markmap-node-h2 > text {
+    font-weight: 600 !important;
+    font-size: 14.5px !important;
+  }
+  .markmap-link {
+    color: var(--blue) !important;
+    text-decoration: none !important;
+    font-weight: 500;
+  }
+  .markmap-link:hover {
+    text-decoration: underline !important;
+    color: var(--saffron) !important;
+  }
+
+  /* Custom Inline Badges */
+  code {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.68rem !important;
+    font-weight: 500 !important;
+    padding: 2px 5px !important;
+    border-radius: 3px !important;
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: var(--slate) !important;
+    border: 1px solid rgba(0,0,0,0.08) !important;
+    vertical-align: middle;
+  }
+
+  /* Search Highlight */
+  .highlighted text {
+    fill: var(--crimson) !important;
+    font-weight: 700 !important;
+  }
+  .highlighted circle {
+    stroke: var(--crimson) !important;
+    stroke-width: 3px !important;
+  }
+
+  /* ── Floating HUD ── */
+  #hud {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100;
+  }
+  .hud-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: all 0.15s;
+  }
+  .hud-btn:hover {
+    border-color: var(--ink-light);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+  }
+
+  /* ── Stats Badge ── */
+  #stats-badge {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    background: rgba(248, 246, 240, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 0.72rem;
+    color: var(--slate);
+    line-height: 1.5;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  #stats-badge strong { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-group">
+    <a href="https://evolvpm.com" class="brand-title">Evolv<span>PM</span></a>
+    <span class="brand-badge">Agentic Stack</span>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="search-input" class="search-input" placeholder="Search tools, personas, or skills...">
+    <span class="search-icon">🔍</span>
+  </div>
+
+  <div class="header-actions">
+    <a href="https://github.com/sidgitind/agentic-stack" target="_blank" class="btn-pill">
+      <span>⭐ GitHub</span>
+    </a>
+    <a href="./STACK.md" target="_blank" class="btn-pill">
+      <span>Source .MD</span>
+    </a>
+    <a href="https://evolvpm.com" target="_blank" class="btn-pill primary">
+      <span>EvolvPM Blog</span>
+    </a>
+  </div>
+</header>
+
+<div id="filter-bar">
+  <button class="filter-pill active" data-filter="all">All Stages (6)</button>
+  <button class="filter-pill" data-filter="1">1. Problem & Positioning</button>
+  <button class="filter-pill" data-filter="2">2. Spec Engineering</button>
+  <button class="filter-pill" data-filter="3">3. Spec Sparring Gate</button>
+  <button class="filter-pill" data-filter="4">4. Agent Orchestration</button>
+  <button class="filter-pill" data-filter="5">5. Verification & Guardrails</button>
+  <button class="filter-pill" data-filter="6">6. Distribution & Local LLM</button>
+</div>
+
+<div id="canvas-wrap">
+  <svg id="mindmap"></svg>
+</div>
+
+<div id="hud">
+  <button class="hud-btn" id="btn-zoom-in" title="Zoom In">+</button>
+  <button class="hud-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+  <button class="hud-btn" id="btn-fit" title="Fit to View">⛶</button>
+  <button class="hud-btn" id="btn-toggle" title="Expand / Collapse All">⇌</button>
+</div>
+
+<div id="stats-badge">
+  <strong>The Agentic SDLC Stack</strong><br>
+  <span>Curated tools across 6 lifecycle phases</span>
+</div>
+
+<script>
+  let rawMarkdown = "";
+  let mmInstance = null;
+  let isAllExpanded = true;
+
+  // Embedded markdown fallback (allows offline file:// opening without CORS issue)
+  const fallbackMarkdown = `# The Agentic Software Development Stack
+
+## 1. Problem & Positioning
+- [Copywriting Classic (Ogilvy)](https://github.com/sidgitind) \`[Skill]\` - Direct-response advertising principles for positioning, scroll-stopping headlines, and conversion copy
+- [IDEO Human-Centered Design](https://github.com/sidgitind) \`[Framework]\` - Progressive disclosure, user constraint mapping, and emotional design hooks
+- [Delta-4 Friction Model](https://github.com/sidgitind) \`[Heuristic]\` - Kunal Shah delta-4 irreversibility threshold: does change remove enough friction to prevent relapse?
+- [Audience & Reader Persona Mapping](https://github.com/sidgitind) \`[Skill]\` - Segment-specific framing (Curious Reader, Novice PM, Seasoned PM, Enterprise Buyer)
+
+## 2. Spec Engineering & Filing
+- [OpenSpec](https://github.com/openspec/openspec) \`[Framework]\` - Standardized spec lifecycle: Proposal → Requirements → Design → Tasks → Implementation
+- [PRD & Spec Schema Contracts](https://github.com/sidgitind) \`[Standard]\` - Machine-readable JSON/Markdown schemas preventing prompt evaporation
+- [Reverse Spec Interrogation](https://github.com/sidgitind) \`[Workflow]\` - Extracting functional and boundary contracts from legacy code into living specs
+- [Context Boundary Maps](https://github.com/sidgitind) \`[Protocol]\` - Mapping token blast radius and file dependencies before coding starts
+
+## 3. Spec Interrogation & Sparring (The Missing Quality Gate)
+- [The Sparring Persona Library](https://github.com/sidgitind) \`[Suite]\` - 10 adversarial personas stress-testing specs before agents write code
+  - **Product Strategy Personas**
+    - [Amazon PM](https://github.com/sidgitind) \`[Persona]\` - Working backwards, PR/FAQ structure, customer obsessiveness, explicit trade-offs
+    - [Google PM](https://github.com/sidgitind) \`[Persona]\` - Scale, 10x thinking, latency limits, data-driven validation metrics
+    - [Apple Narrative PM](https://github.com/sidgitind) \`[Persona]\` - Radical simplicity, zero configuration, end-to-end user friction elimination
+    - [Meta MoveFast PM](https://github.com/sidgitind) \`[Persona]\` - Two-way door decisions, cycle time, telemetry instrumentation, reversibility gating
+    - [Enterprise B2B PM](https://github.com/sidgitind) \`[Persona]\` - Procurement friction, RBAC, compliance, multi-stakeholder buying group dynamics
+  - **Technical & Architecture Personas**
+    - [System Architect](https://github.com/sidgitind) \`[Persona]\` - Blast radius analysis, schema migrations, concurrency, single points of failure
+    - [UI/UX Interaction Critic](https://github.com/sidgitind) \`[Persona]\` - State transitions, temporal dead zones, micro-interactions, layout ergonomics
+  - **Resilience & Non-Negotiable Contract Gates**
+    - [QA Non-Functional Quality (NFQ)](https://github.com/sidgitind) \`[Gate]\` - Enforces 5 Non-Negotiables: Timeout budget, failure shape, state write policy, token boundary, error visibility
+    - [Adversarial Critic](https://github.com/sidgitind) \`[Persona]\` - Zero-trust assumption checking, attack vectors, edge-case exploitation
+
+## 4. Agent Orchestration & Execution
+- **Multi-Agent Orchestrators**
+  - [gstack](https://github.com/garrytan/gstack) \`[Harness]\` - Multi-agent engineering harness with phase progression and role isolation
+  - [Superpower](https://github.com/sidgitind) \`[Workflow]\` - Structured autonomous loops: Brainstorming → Planning → TDD → Subagent Execution → Review
+  - [Cavecrew](https://github.com/sidgitind) \`[Subagents]\` - Compressed subagent delegation: Investigator (find), Builder (edit), Reviewer (audit)
+- **Context, Indexing & Retrieval**
+  - [context-mode](https://github.com/sidgitind) \`[MCP]\` - Keeps large logs, terminal traces, and raw files outside the LLM context window
+  - [codegraph](https://github.com/sidgitind) \`[MCP]\` - AST code indexing, call-graph navigation, blast radius exploration
+  - [projectmem](https://github.com/sidgitind) \`[Memory]\` - Cross-session persistent ledger logging bugs, attempts, fixes, decisions, and gotchas
+
+## 5. Verification, Guardrails & Quality Gating
+- [Caveman Code Review](https://github.com/sidgitind) \`[Skill]\` - Terse one-line PR/diff review protocol: Location, Problem, Fix
+- [Readability & WCAG Auditor](https://github.com/sidgitind) \`[Tool]\` - Headless Playwright automated WCAG 2.1 AA color contrast and DOM audit
+- [JavaScript TDZ & Scope Enforcer](https://github.com/sidgitind) \`[Linter]\` - Catches variable hoisting and Temporal Dead Zone runtime crashes
+- [Ponytail Build Discipline](https://github.com/sidgitind) \`[Rule]\` - Lazy senior engineer ladder: YAGNI → Reuse → Stdlib → Native Platform → Minimal Code
+
+## 6. Distribution, Documentation & Local LLM Offload
+- [Local LLM Engine (LM Studio / Ollama)](https://github.com/sidgitind) \`[Infrastructure]\` - Qwen 2.5 14B offload for video scripts, timestamps, and documentation
+- [Multi-Platform Social Distribution Pack](https://github.com/sidgitind) \`[Pipeline]\` - Automated generation of LinkedIn PDF carousels, 1080x1350 infographics, and Shorts scripts
+- [NotebookLM Source Pack Compiler](https://github.com/sidgitind) \`[Pipeline]\` - Synthesizes core thesis, source citations, and steering prompts for audio deep dives
+- [Structured SEO Entity Schema Generator](https://github.com/sidgitind) \`[Pipeline]\` - Produces \`@graph\` JSON-LD schemas (Article, FAQPage, SearchDescription)
+`;
+
+  function initMarkmap(mdContent) {
+    rawMarkdown = mdContent;
+    const { Transformer } = window.markmap;
+    const transformer = new Transformer();
+    const { root } = transformer.transform(rawMarkdown);
+
+    const svg = document.querySelector("#mindmap");
+    svg.innerHTML = ""; // clean
+
+    const { Markmap, deriveOptions } = window.markmap;
+    const customOptions = deriveOptions({
+      color: (node) => {
+        const text = node.content || "";
+        if (text.includes("1. Problem")) return "#e07b2a";
+        if (text.includes("2. Spec")) return "#2a6bb2";
+        if (text.includes("3. Spec Sparring") || text.includes("Quality Gate")) return "#b91c1c";
+        if (text.includes("4. Agent Orchestration")) return "#1f7a55";
+        if (text.includes("5. Verification")) return "#6b46c1";
+        if (text.includes("6. Distribution")) return "#4a5568";
+        return "#141424";
+      },
+      duration: 300,
+      maxWidth: 380,
+      paddingX: 16
+    });
+
+    mmInstance = Markmap.create(svg, customOptions, root);
+    mmInstance.fit();
+  }
+
+  // Load markdown
+  fetch('./STACK.md')
+    .then(r => {
+      if (!r.ok) throw new Error("Network fetch failed");
+      return r.text();
+    })
+    .then(text => initMarkmap(text))
+    .catch(() => {
+      console.log("Using fallback embedded markdown");
+      initMarkmap(fallbackMarkdown);
+    });
+
+  // ── HUD Buttons ──
+  document.getElementById("btn-zoom-in").addEventListener("click", () => {
+    if (mmInstance) mmInstance.rescale(1.25);
+  });
+  document.getElementById("btn-zoom-out").addEventListener("click", () => {
+    if (mmInstance) mmInstance.rescale(0.8);
+  });
+  document.getElementById("btn-fit").addEventListener("click", () => {
+    if (mmInstance) mmInstance.fit();
+  });
+
+  // Toggle Collapse/Expand
+  document.getElementById("btn-toggle").addEventListener("click", () => {
+    if (!mmInstance) return;
+    function walk(node, fold) {
+      if (node.children && node.children.length) {
+        node.payload = node.payload || {};
+        node.payload.fold = fold ? 1 : 0;
+        node.children.forEach(c => walk(c, fold));
+      }
+    }
+    isAllExpanded = !isAllExpanded;
+    walk(mmInstance.state.data, !isAllExpanded);
+    mmInstance.renderData(mmInstance.state.data);
+    mmInstance.fit();
+  });
+
+  // ── Search & Filter ──
+  const searchInput = document.getElementById("search-input");
+  searchInput.addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    const textNodes = document.querySelectorAll("#mindmap g text");
+    textNodes.forEach(t => {
+      const g = t.closest("g");
+      if (!q) {
+        g.classList.remove("highlighted");
+      } else if (t.textContent.toLowerCase().includes(q)) {
+        g.classList.add("highlighted");
+      } else {
+        g.classList.remove("highlighted");
+      }
+    });
+  });
+
+  // Filter Pills
+  document.querySelectorAll(".filter-pill").forEach(pill => {
+    pill.addEventListener("click", (e) => {
+      document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+      e.target.classList.add("active");
+      const filter = e.target.getAttribute("data-filter");
+
+      if (filter === "all") {
+        initMarkmap(rawMarkdown || fallbackMarkdown);
+      } else {
+        // Filter markdown by section
+        const lines = (rawMarkdown || fallbackMarkdown).split("\n");
+        let filteredLines = [lines[0]]; // header
+        let capture = false;
+
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.startsWith("## " + filter + ".")) {
+            capture = true;
+            filteredLines.push(line);
+          } else if (line.startsWith("## ")) {
+            capture = false;
+          } else if (capture) {
+            filteredLines.push(line);
+          }
+        }
+        initMarkmap(filteredLines.join("\n"));
+      }
+    });
+  });
+</script>
+</body>
+</html>
