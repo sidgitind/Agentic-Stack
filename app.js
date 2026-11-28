@@ -1,21 +1,23 @@
 /**
  * THE AGENTIC SOFTWARE DEVELOPMENT STACK — APP CONTROLLER
- * Architecture: Thin client fetching STACK.md as the single source of truth.
- * Rules: Variable hoisting TDZ compliant (all state variables declared at top scope).
+ * Architecture: Progressive disclosure Markmap tree + Apple-editorial cards directory.
+ * Rules: TDZ safe, variable declarations at top level.
  */
 
-// Top-Level State Declarations (TDZ Safe)
+// Top-Level State Declarations
 let rawMarkdown = "";
 let stagesData = [];
-let mm = null;
+let mmInstance = null;
 let activeStage = "all";
 let activeView = "grid"; // Cards view is default
+let isTreeExpanded = false;
 
 // Parse STACK.md dynamically into structured objects
 function parseMarkdownToData(md) {
   const lines = md.split("\n");
   const stages = [];
   let curStage = null;
+  let curCategory = "";
 
   lines.forEach(line => {
     const clean = line.trim();
@@ -30,19 +32,25 @@ function parseMarkdownToData(md) {
         handHolder: "",
         invariants: "",
         personas: "",
-        tools: []
+        categories: {}
       };
       stages.push(curStage);
-    } else if (clean.startsWith("* **Manual Mode:**") && curStage) {
-      curStage.manualMode = clean.replace("* **Manual Mode:**", "").trim();
-    } else if (clean.startsWith("* **AI Mode (Why Tooling Warranted):**") && curStage) {
-      curStage.aiMode = clean.replace("* **AI Mode (Why Tooling Warranted):**", "").trim();
-    } else if (clean.startsWith("* **The Hand-Holder to AI:**") && curStage) {
-      curStage.handHolder = clean.replace("* **The Hand-Holder to AI:**", "").trim();
-    } else if (clean.startsWith("* **Non-Negotiable Invariants:**") && curStage) {
-      curStage.invariants = clean.replace("* **Non-Negotiable Invariants:**", "").trim();
-    } else if (clean.startsWith("* **Target Personas:**") && curStage) {
-      curStage.personas = clean.replace("* **Target Personas:**", "").trim();
+      curCategory = "General";
+    } else if (clean.startsWith("### ")) {
+      curCategory = clean.replace("### ", "").trim();
+      if (curStage && curCategory !== "Stage Blueprint & Invariants" && !curStage.categories[curCategory]) {
+        curStage.categories[curCategory] = [];
+      }
+    } else if ((clean.startsWith("* **Manual Mode:**") || clean.startsWith("- **Manual Mode:**")) && curStage) {
+      curStage.manualMode = clean.replace(/^[\*\-]\s+\*\*Manual Mode:\*\*/, "").trim();
+    } else if ((clean.startsWith("* **AI Mode (Why Tooling Warranted):**") || clean.startsWith("- **AI Mode (Why Tooling Warranted):**")) && curStage) {
+      curStage.aiMode = clean.replace(/^[\*\-]\s+\*\*AI Mode \(Why Tooling Warranted\):\*\*/, "").trim();
+    } else if ((clean.startsWith("* **The Hand-Holder to AI:**") || clean.startsWith("- **The Hand-Holder to AI:**")) && curStage) {
+      curStage.handHolder = clean.replace(/^[\*\-]\s+\*\*The Hand-Holder to AI:\*\*/, "").trim();
+    } else if ((clean.startsWith("* **Non-Negotiable Invariants:**") || clean.startsWith("- **Non-Negotiable Invariants:**")) && curStage) {
+      curStage.invariants = clean.replace(/^[\*\-]\s+\*\*Non-Negotiable Invariants:\*\*/, "").trim();
+    } else if ((clean.startsWith("* **Target Personas:**") || clean.startsWith("- **Target Personas:**")) && curStage) {
+      curStage.personas = clean.replace(/^[\*\-]\s+\*\*Target Personas:\*\*/, "").trim();
     } else if (clean.startsWith("- ") && curStage) {
       const linkMatch = clean.match(/- \[(.*?)\]\((.*?)\)/);
       if (linkMatch) {
@@ -70,7 +78,12 @@ function parseMarkdownToData(md) {
           desc = clean.split(" - ").slice(1).join(" - ");
         }
 
-        curStage.tools.push({ name, url, tag, persona, when, desc });
+        const toolObj = { name, url, tag, persona, when, desc, category: curCategory };
+        
+        if (!curStage.categories[curCategory]) {
+          curStage.categories[curCategory] = [];
+        }
+        curStage.categories[curCategory].push(toolObj);
       }
     }
   });
@@ -88,19 +101,33 @@ function renderGrid(filterStage = "all", searchQuery = "") {
   stagesData.forEach(stage => {
     if (filterStage !== "all" && stage.num !== filterStage) return;
 
-    const filteredTools = stage.tools.filter(t => {
-      if (!searchQuery) return true;
-      const q = searchQuery.toLowerCase();
-      return t.name.toLowerCase().includes(q) ||
-             t.desc.toLowerCase().includes(q) ||
-             t.tag.toLowerCase().includes(q) ||
-             t.when.toLowerCase().includes(q) ||
-             t.persona.toLowerCase().includes(q) ||
-             stage.title.toLowerCase().includes(q);
+    // Gather all tools across categories for this stage
+    const categoryEntries = Object.entries(stage.categories);
+    let stageToolCount = 0;
+
+    const filteredCategories = [];
+
+    categoryEntries.forEach(([catName, tools]) => {
+      const matched = tools.filter(t => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return t.name.toLowerCase().includes(q) ||
+               t.desc.toLowerCase().includes(q) ||
+               t.tag.toLowerCase().includes(q) ||
+               t.when.toLowerCase().includes(q) ||
+               t.persona.toLowerCase().includes(q) ||
+               catName.toLowerCase().includes(q) ||
+               stage.title.toLowerCase().includes(q);
+      });
+
+      if (matched.length > 0) {
+        filteredCategories.push({ catName, tools: matched });
+        stageToolCount += matched.length;
+      }
     });
 
-    if (filteredTools.length === 0) return;
-    totalTools += filteredTools.length;
+    if (filteredCategories.length === 0) return;
+    totalTools += stageToolCount;
 
     const section = document.createElement("div");
     section.className = "stage-section";
@@ -109,7 +136,7 @@ function renderGrid(filterStage = "all", searchQuery = "") {
       <div class="stage-header">
         <div class="stage-number">${stage.num}</div>
         <div class="stage-title">${stage.title}</div>
-        <div class="stage-count">${filteredTools.length} tools</div>
+        <div class="stage-count">${stageToolCount} tools</div>
       </div>
 
       ${(stage.manualMode || stage.aiMode) ? `
@@ -132,38 +159,48 @@ function renderGrid(filterStage = "all", searchQuery = "") {
         </div>
       ` : ''}
 
-      <div class="cards-grid">
-        ${filteredTools.map(tool => `
-          <div class="tool-card">
-            <div>
-              <div class="tool-top">
-                <a href="${tool.url}" target="_blank" class="tool-name">${tool.name}</a>
-                <div class="badge-cluster">
-                  <span class="tool-tag">${tool.tag}</span>
+      ${filteredCategories.map(({ catName, tools }) => `
+        <div style="margin-top: 24px; margin-bottom: 12px;">
+          ${catName !== 'General' ? `
+            <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+              <span>${catName}</span>
+              <span style="height: 1px; flex: 1; background: #e5e5ea;"></span>
+            </div>
+          ` : ''}
+          <div class="cards-grid">
+            ${tools.map(tool => `
+              <div class="tool-card">
+                <div>
+                  <div class="tool-top">
+                    <a href="${tool.url}" target="_blank" class="tool-name">${tool.name}</a>
+                    <div class="badge-cluster">
+                      <span class="tool-tag">${tool.tag}</span>
+                    </div>
+                  </div>
+
+                  ${tool.persona ? `
+                    <div class="persona-tag"><strong>Target:</strong> ${tool.persona}</div>
+                  ` : ''}
+
+                  ${tool.when ? `<div class="tool-when">When: ${tool.when}</div>` : ''}
+                  <div class="tool-desc">${tool.desc}</div>
+                </div>
+
+                <div class="tool-bottom">
+                  <span>Stage ${stage.num}</span>
+                  <a href="${tool.url}" target="_blank" class="tool-link-btn">
+                    <span>Repository</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="7" y1="17" x2="17" y2="7"></line>
+                      <polyline points="7 7 17 7 17 17"></polyline>
+                    </svg>
+                  </a>
                 </div>
               </div>
-
-              ${tool.persona ? `
-                <div class="persona-tag"><strong>Target:</strong> ${tool.persona}</div>
-              ` : ''}
-
-              ${tool.when ? `<div class="tool-when">When: ${tool.when}</div>` : ''}
-              <div class="tool-desc">${tool.desc}</div>
-            </div>
-
-            <div class="tool-bottom">
-              <span>Stage ${stage.num}</span>
-              <a href="${tool.url}" target="_blank" class="tool-link-btn">
-                <span>Repository</span>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="7" y1="17" x2="17" y2="7"></line>
-                  <polyline points="7 7 17 7 17 17"></polyline>
-                </svg>
-              </a>
-            </div>
+            `).join("")}
           </div>
-        `).join("")}
-      </div>
+        </div>
+      `).join("")}
     `;
     wrap.appendChild(section);
   });
@@ -174,11 +211,19 @@ function renderGrid(filterStage = "all", searchQuery = "") {
   }
 }
 
-// Filter Markdown by Stage for Tree View
+// Filter Markdown by Stage for Progressive Tree View
 function getFilteredMarkdown(stageNum) {
   if (stageNum === "all") return rawMarkdown;
   const lines = rawMarkdown.split("\n");
-  let result = ["# The Agentic Software Development Stack"];
+  let result = [
+    "---",
+    "markmap:",
+    "  layout: org-chart",
+    "  initialExpandLevel: 3",
+    "---",
+    "",
+    "# The Agentic Software Development Stack"
+  ];
   let capturing = false;
 
   lines.forEach(l => {
@@ -195,8 +240,8 @@ function getFilteredMarkdown(stageNum) {
   return result.join("\n");
 }
 
-// Render Markmap (https://markmap.js.org)
-async function renderMarkmapTree(md) {
+// Render Progressive Disclosure Tree (Markmap with top-down org-chart & context-aware expand depth)
+async function renderProgressiveTree(md, filterStage = "all") {
   if (!window.markmap) return;
   const { Transformer } = window.markmap;
   const { Markmap, loadCSS, loadJS } = window.markmap;
@@ -207,15 +252,6 @@ async function renderMarkmapTree(md) {
 
   if (styles) loadCSS(styles);
   if (scripts) await loadJS(scripts, { getMarkmap: () => window.markmap });
-
-  function unfoldAll(node) {
-    if (node.children && node.children.length) {
-      node.payload = node.payload || {};
-      node.payload.fold = 0;
-      node.children.forEach(unfoldAll);
-    }
-  }
-  unfoldAll(root);
 
   const svg = document.querySelector("#mindmap");
   if (!svg) return;
@@ -231,7 +267,13 @@ async function renderMarkmapTree(md) {
     '6. Distribution': '#64748b'
   };
 
-  mm = Markmap.create(svg, {
+  // Context-Aware Progressive Disclosure:
+  // Level 2 when 'All Stages' selected: Root -> 6 Stages -> Subcategories (Tools remain folded)
+  // Level 3 when a specific stage is selected: Root -> Stage -> Subcategories -> Individual Tools
+  const targetLevel = (filterStage === "all") ? 2 : 3;
+
+  mmInstance = Markmap.create(svg, {
+    layout: 'org-chart',
     color: (node) => {
       let cur = node;
       while (cur) {
@@ -244,14 +286,34 @@ async function renderMarkmapTree(md) {
       return "#1d1d1f";
     },
     duration: 250,
-    maxWidth: 300,
-    spacingHorizontal: 60,
-    spacingVertical: 10,
-    initialExpandLevel: 4,
+    maxWidth: 260,
+    spacingHorizontal: 40,
+    spacingVertical: 24,
+    initialExpandLevel: targetLevel,
     fitRatio: 0.95
   }, root);
 
-  setTimeout(() => { if (mm) mm.fit(); }, 80);
+  setTimeout(() => {
+    if (mmInstance) mmInstance.fit();
+  }, 150);
+}
+
+// Toggle Tree Fold / Unfold
+function toggleTreeFold() {
+  if (!mmInstance) return;
+  isTreeExpanded = !isTreeExpanded;
+
+  function walk(node, fold) {
+    if (node.children && node.children.length) {
+      node.payload = node.payload || {};
+      node.payload.fold = fold ? 1 : 0;
+      node.children.forEach(c => walk(c, fold));
+    }
+  }
+
+  walk(mmInstance.state.data, !isTreeExpanded);
+  mmInstance.renderData(mmInstance.state.data);
+  mmInstance.fit();
 }
 
 // Initialize Application & Fetch STACK.md
@@ -286,10 +348,12 @@ function initApp() {
   const btnIn = document.getElementById("btn-zoom-in");
   const btnOut = document.getElementById("btn-zoom-out");
   const btnFit = document.getElementById("btn-fit");
+  const btnToggle = document.getElementById("btn-toggle");
 
-  if (btnIn) btnIn.addEventListener("click", () => { if (mm) mm.rescale(1.25); });
-  if (btnOut) btnOut.addEventListener("click", () => { if (mm) mm.rescale(0.8); });
-  if (btnFit) btnFit.addEventListener("click", () => { if (mm) mm.fit(); });
+  if (btnIn) btnIn.addEventListener("click", () => { if (mmInstance) mmInstance.rescale(1.25); });
+  if (btnOut) btnOut.addEventListener("click", () => { if (mmInstance) mmInstance.rescale(0.8); });
+  if (btnFit) btnFit.addEventListener("click", () => { if (mmInstance) mmInstance.fit(); });
+  if (btnToggle) btnToggle.addEventListener("click", toggleTreeFold);
 
   // View Switcher (Cards vs Tree)
   const btnGrid = document.getElementById("btn-view-grid");
@@ -318,11 +382,7 @@ function initApp() {
       if (treeContainer) treeContainer.style.display = "block";
       if (gridContainer) gridContainer.style.display = "none";
       if (hud) hud.style.display = "flex";
-      if (!mm && rawMarkdown) {
-        renderMarkmapTree(getFilteredMarkdown(activeStage));
-      } else if (mm) {
-        setTimeout(() => mm.fit(), 80);
-      }
+      renderProgressiveTree(getFilteredMarkdown(activeStage), activeStage);
     });
   }
 
@@ -336,7 +396,7 @@ function initApp() {
       if (activeView === "grid") {
         renderGrid(activeStage, document.getElementById("search-input")?.value || "");
       } else {
-        renderMarkmapTree(getFilteredMarkdown(activeStage));
+        renderProgressiveTree(getFilteredMarkdown(activeStage), activeStage);
       }
     });
   });
@@ -366,5 +426,5 @@ function initApp() {
   }
 }
 
-// DOMContentLoaded startup hook
+// DOM ready
 document.addEventListener("DOMContentLoaded", initApp);

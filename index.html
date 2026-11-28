@@ -74,8 +74,8 @@
 
 <!-- Markmap & D3 Dependencies (https://markmap.js.org) -->
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/markmap-view@0.16"></script>
-<script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.16"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.18"></script>
 </head>
 <body>
 
@@ -165,11 +165,17 @@
     </svg>
   </button>
   <button class="hud-btn" id="btn-fit" title="Fit to View">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="15 3 21 3 21 9"></polyline>
       <polyline points="9 21 3 21 3 15"></polyline>
       <polyline points="21 15 21 21 15 21"></polyline>
       <polyline points="3 9 3 3 9 3"></polyline>
+    </svg>
+  </button>
+  <button class="hud-btn" id="btn-toggle" title="Expand / Collapse All">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 15l5 5 5-5"></path>
+      <path d="M7 9l5-5 5 5"></path>
     </svg>
   </button>
 </div>
