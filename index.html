@@ -131,14 +131,32 @@
   </div>
 </header>
 
-<div id="filter-bar">
-  <button class="filter-pill active" data-stage="all">All Stages (6)</button>
-  <button class="filter-pill" data-stage="1">1. Positioning & Framing</button>
-  <button class="filter-pill" data-stage="2">2. Spec Engineering</button>
-  <button class="filter-pill" data-stage="3">3. Spec Sparring Gate</button>
-  <button class="filter-pill" data-stage="4">4. Agent Orchestration</button>
-  <button class="filter-pill" data-stage="5">5. UI & Verification</button>
-  <button class="filter-pill" data-stage="6">6. Distribution & Local LLM</button>
+<div id="m3-console">
+  <!-- Workflow Mode: Pure Material 3 Segmented Control (Full Width, Zero Cryptic Badges, Zero Non-Material Icons) -->
+  <div class="m3-segmented-control" role="tablist" aria-label="Engineering Workflow">
+    <button class="m3-segment-btn active" data-intent="all" role="tab" aria-selected="true" title="Full SDLC Pipeline (All Stages)">
+      All Flows
+    </button>
+    <button class="m3-segment-btn" data-intent="spec" role="tab" aria-selected="false" title="Greenfield Feature & Spec Journey">
+      Feature Spec
+    </button>
+    <button class="m3-segment-btn" data-intent="bug" role="tab" aria-selected="false" title="Brownfield Bug Investigation & Defect Re-entry">
+      Bug Fix
+    </button>
+  </div>
+
+  <!-- Lifecycle Stage: Full-Width Material 3 Filter Chips Scroll Track with Auto-Centering -->
+  <div class="m3-chips-track-wrapper">
+    <div class="m3-chips-track" role="toolbar" aria-label="SDLC Stages">
+      <button class="m3-filter-chip active" data-stage="all">All Stages (6)</button>
+      <button class="m3-filter-chip" data-stage="1"><span class="chip-num">1</span> Context & Blast</button>
+      <button class="m3-filter-chip" data-stage="2"><span class="chip-num">2</span> Risk & Investigate</button>
+      <button class="m3-filter-chip" data-stage="3"><span class="chip-num">3</span> Design & Preview</button>
+      <button class="m3-filter-chip" data-stage="4"><span class="chip-num">4</span> QA & Sparring</button>
+      <button class="m3-filter-chip" data-stage="5"><span class="chip-num">5</span> TDD Build</button>
+      <button class="m3-filter-chip" data-stage="6"><span class="chip-num">6</span> Verify & DoD</button>
+    </div>
+  </div>
 </div>
 
 <!-- View 1 (Default): Cards Grid View -->
@@ -148,6 +166,7 @@
 
 <!-- View 2: Markmap Tree View -->
 <div id="tree-container">
+  <div id="tree-stage-banner" class="tree-stage-banner hidden"></div>
   <svg id="mindmap"></svg>
 </div>
 
