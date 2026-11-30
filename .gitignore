@@ -1,3 +1,5 @@
 # .gitignore
 SETUP.md
 PROJECT_STATE.md
+
+./codegraph
